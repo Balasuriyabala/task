@@ -1,5 +1,5 @@
 
-name: Snyk Security Scan
+name: Snyk Frontend and Backend Scan
 
 on:
   push:
@@ -11,28 +11,29 @@ on:
 
 jobs:
   snyk-security:
-    name: Snyk Frontend and Backend Scan
+    name: Snyk Security Scan
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
 
-      - name: Install dependencies
-        run: |
-          cd frontend
-          npm ci
-          cd ../backend
-          npm ci
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm ci
 
-      - name: Run Snyk Security Scan
+      - name: Install Backend Dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Snyk Security Scan
         uses: snyk/actions/node@master
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          args: test --all-projects --detection-depth=3 --severity-threshold=high
+          args: test --all-projects --severity-threshold=high
