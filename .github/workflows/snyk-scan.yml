@@ -1,27 +1,29 @@
-
-name: Snyk Frontend and Backend Scan
+name: Snyk Frontend and Backend Security
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  snyk-security:
-    name: Snyk Security Scan
+  snyk-scan:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v5
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '24'
+          node-version: '20'
+
+      - name: Install Snyk CLI
+        run: npm install -g snyk
 
       - name: Install Frontend Dependencies
         working-directory: ./frontend
@@ -31,9 +33,31 @@ jobs:
         working-directory: ./backend
         run: npm ci
 
-      - name: Snyk Security Scan
-        uses: snyk/actions/node@master
+      - name: Authenticate Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk whoami
+
+      - name: Scan Frontend
+        working-directory: ./frontend
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk test --severity-threshold=high
+
+      - name: Create Frontend Project in Snyk
+        working-directory: ./frontend
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk monitor --project-name="Frontend"
+
+      - name: Scan Backend
+        working-directory: ./backend
         env:
           SNYK_TOKEN: ${{ secrets.SYNK_TOKEN }}
-        with:
-          args: test --all-projects --severity-threshold=high
+        run: snyk test --severity-threshold=high
+
+      - name: Create Backend Project in Snyk
+        working-directory: ./backend
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk monitor --project-name="Backend"
