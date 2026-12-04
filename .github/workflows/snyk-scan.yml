@@ -1,63 +1,80 @@
-name: Snyk Frontend and Backend Security
+
+name: Snyk Frontend and Backend Security Scan
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+
   pull_request:
-    branches: [main]
+    branches:
+      - main
+
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  snyk-scan:
+  snyk-security:
+    name: Snyk Security Scan
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      # 1. Checkout GitHub repository
+      - name: Checkout Repository
         uses: actions/checkout@v5
 
+      # 2. Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: '20'
 
+      # 3. Install Snyk CLI
       - name: Install Snyk CLI
         run: npm install -g snyk
 
+      # 4. Install Frontend Dependencies
       - name: Install Frontend Dependencies
         working-directory: ./frontend
         run: npm ci
 
+      # 5. Install Backend Dependencies
       - name: Install Backend Dependencies
         working-directory: ./backend
         run: npm ci
 
-      - name: Authenticate Snyk
+      # 6. Verify Snyk Authentication
+      - name: Verify Snyk Authentication
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk whoami
 
-      - name: Scan Frontend
+      # 7. Scan Frontend
+      - name: Snyk Frontend Scan
         working-directory: ./frontend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk test --severity-threshold=high
 
+      # 8. Monitor Frontend Project
       - name: Create Frontend Project in Snyk
         working-directory: ./frontend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: snyk monitor --project-name="Frontend"
 
-      - name: Scan Backend
-        working-directory: ./backend
-        env:
-          SNYK_TOKEN: ${{ secrets.SYNK_TOKEN }}
-        run: snyk test --severity-threshold=high
-
-      - name: Create Backend Project in Snyk
+      # 9. Scan Backend
+      - name: Snyk Backend Scan
         working-directory: ./backend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk test --severity-threshold=high
+
+      # 10. Monitor Backend Project
+      - name: Create Backend Project in Snyk
+        working-directory: ./backend
+        env:
+          SNYK_TOKEN: ${{ secrets.SYNK_TOKEN }}
         run: snyk monitor --project-name="Backend"
